@@ -1,0 +1,46 @@
+{
+  "name": "@genlayer-foundation/market-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Define a market in plain language, put it on GenLayer, resolve it. SDK plus an optional stateless API.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24.2"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "market-api": "./dist/server.js",
+    "market-keeper": "./dist/keeper.js"
+  },
+  "files": [
+    "dist",
+    "dashboard",
+    "skills",
+    "README.md",
+    "dataset"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepare": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test test/*.test.ts",
+    "start": "node src/server.ts",
+    "dataset": "node tools/run-dataset.ts"
+  },
+  "dependencies": {
+    "genlayer-js": "2.2.1",
+    "viem": "^2.29.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3"
+  }
+}

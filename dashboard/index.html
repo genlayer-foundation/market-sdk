@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" class="on-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market API status</title>
+<link rel="stylesheet" href="/dashboard/styles.css">
+<script src="/dashboard/app.js" defer></script>
+</head>
+<body>
+<div class="gl-wrap">
+  <header class="top">
+    <img src="/dashboard/logo.svg" alt="GenLayer">
+    <button id="leave" class="gl-btn gl-btn--outline gl-btn--sm" hidden>Sign out</button>
+  </header>
+
+  <form id="login" hidden>
+    <h1>Market API status</h1>
+    <div class="gl-field">
+      <label class="gl-label" for="token">Dashboard token</label>
+      <input class="gl-input" id="token" type="password" autocomplete="off" required>
+      <div class="gl-help" id="login-note">The DASHBOARD_TOKEN of this deployment.</div>
+    </div>
+    <button class="gl-btn gl-btn--primary">Open</button>
+  </form>
+
+  <main id="main" hidden>
+    <h1>Market API status</h1>
+    <div id="alerts"></div>
+    <section class="stats" id="stats"></section>
+    <div class="gl-card scroll">
+      <table class="gl-table">
+        <thead><tr><th>Market</th><th>Status</th><th>Outcome</th><th>Tries</th><th>Next try</th><th>Last check</th></tr></thead>
+        <tbody id="markets"></tbody>
+      </table>
+    </div>
+    <p class="sub" id="foot"></p>
+  </main>
+</div>
+</body>
+</html>
