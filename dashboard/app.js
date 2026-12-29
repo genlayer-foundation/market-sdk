@@ -28,7 +28,7 @@ function show(s) {
     s.treasury?.sentTodayGen > 0.8 * s.treasury?.dailyLimitGen && alertBox("warn", "Close to the daily limit", `The treasury sent ${s.treasury.sentTodayGen} of ${s.treasury.dailyLimitGen} GEN in 24 hours. At the limit, new markets fail. Check who is creating them, or raise TREASURY_DAILY_GEN.`),
     !s.treasury && s.network !== "studionet" && alertBox("warn", "No treasury wallet", "User wallets are not topped up. Set TREASURY_KEY."),
     !s.finder && alertBox("warn", "No source finder", "Set LLM_API_KEY, or send the page for each market yourself."),
-    undecided > 0 && alertBox("warn", `${undecided} undecided`, "Tried as often as allowed without an answer. Resolve with another page, or wait for the refund date."),
+    undecided > 0 && alertBox("warn", `${undecided} undecided`, "Tried as often as allowed without an answer. Resolve with another page, or wait for the date it closes as void."),
   ].filter(Boolean));
   $("stats").replaceChildren(
     stat("Treasury", s.treasury ? `${s.treasury.balanceGen} GEN` : "–", s.treasury ? `Sent ${s.treasury.sentTodayGen} of ${s.treasury.dailyLimitGen} GEN today` : ""),

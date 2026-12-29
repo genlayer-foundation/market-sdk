@@ -2,8 +2,8 @@
 
 Define a market in plain language, put it on GenLayer, and resolve it at one moment.
 
-> **Testnet preview.** It runs on GenLayer's Testnet Clarke only; do not use it with real money. Closing an unsettled
-> market as void (a refund) is covered by tests but has not been run on the live network yet. The API can still change.
+> **Testnet preview.** It runs on GenLayer's Testnet Clarke only; do not use it with real money. The API can still
+> change.
 
 - **SDK** (TypeScript) for your backend, and an optional **HTTP API** over it that you host.
 - **One wallet per user**, derived from one master secret. No wallet database.
@@ -43,7 +43,7 @@ HTTPS proxy in front, set `HOST`, and limit how often each of your users can cal
 | `GET /v1/markets/:address` | | `status`, `outcome`, `final`, `reasoning`, `attempts` |
 | `POST /v1/markets/:address/resolve` | `userId`, optional `sourceUrl` | `txHash`, `sourceUrl`; without a `sourceUrl` the finder searches for one |
 | `POST /v1/markets/:address/source` | | what the finder would submit: `status`, `url`, `reason` |
-| `POST /v1/markets/:address/expire` | `userId` | `txHash`; closes an unsettled market as void after its refund window |
+| `POST /v1/markets/:address/expire` | `userId` | `txHash`; closes an unsettled market as void after its closing date |
 | `POST /v1/keeper/run` | `markets`: a list of `userId` and `address` | `started`; the pass runs in the background |
 | `GET /v1/status` | | treasury balance and what it sent today, last keeper pass, and every market it saw with its tries |
 | `GET /v1/transactions/:hash` | | `status`, `ok`, `final` |
@@ -53,7 +53,8 @@ HTTPS proxy in front, set `HOST`, and limit how often each of your users can cal
 answers it better), `not_marketable`, or `invalid`.
 
 `status` of a market: `creating`, `waiting` (its date has not come), `open` (can be resolved now),
-`undecided` (tried as often as allowed, see below), `resolved`, or `void` (refund).
+`undecided` (tried as often as allowed, see below), `resolved`, or `void` (closed without an outcome).
+This API reports outcomes. It never holds or moves your users' stakes: what happens to them on `void` is up to your product.
 
 Errors look like `{ "error": { "code": "too_early", "message": "..." } }`.
 
@@ -96,7 +97,7 @@ final.
 - A try is a transaction asking the validators. It counts even when they could not read the page. Tries are read
   from the chain, so a restart does not reset them.
 - `undecided` is this API's status. On-chain the market is still open: `resolve` with a better page still works.
-- Once its refund date passes (14 days after the resolution date by default), the keeper closes the market as void. If the
+- Once its closing date passes (14 days after the resolution date by default), the keeper closes the market as void. If the
   market takes a page, it first searches twice, at least `RETRY_BASE_MINUTES` apart, and a search that failed does not
   count. Without a source finder, or for a post on X, it never closes the market by itself: it says `needs_source`.
 - A search that finds no page is not a try. Searches also wait longer each time.
@@ -165,7 +166,7 @@ const { outcome, final } = await client.get(market!.address);
   a market. Pay out only on what this API returns.
 - **The treasury has a daily limit**, `TREASURY_DAILY_GEN` (100 by default). At the limit, new markets fail with
   `treasury_limit` until 24 hours have passed. The count restarts with the process.
-- **You set who may resolve and when a refund is due**, not the drafting agent: add `resolvePolicy` and
+- **You set who may resolve and when an unanswered market can be closed as void**, not the drafting agent: add `resolvePolicy` and
   `refundAfterSeconds` to the definition yourself. If you accept definitions from users as they are, check those two and
   `evidenceProxyUrl`: whoever runs that server decides what validators read.
 - **Run one copy of the API.** Inside one copy, each wallet sends one transaction at a time. Two copies share the
