@@ -22,7 +22,24 @@ Define a market in plain language, put it on GenLayer, and resolve it at one mom
 
 ## Start the API
 
-Needs Node 24.2 or later.
+You need Node 24.2 or later, and three things for `.env`:
+
+- **Test GEN** for the treasury wallet (`TREASURY_KEY`): claim it from the
+  [testnet faucet](https://testnet-faucet.genlayer.foundation). Creating a market sets aside about 2 GEN; what is not used comes back.
+- **A market factory** (`MARKET_FACTORY`), the contract that creates your markets. For a first try, use our test factory on
+  Testnet Clarke: `0x2E85Bf37BC90a3c9d9E33eBeE33Cce9C8705ef9d`. For anything more, deploy your own, because a factory's owner can change
+  the code of new markets:
+
+  ```bash
+  git clone https://github.com/genlayerlabs/intelligent-oracle && cd intelligent-oracle/scripts
+  npm install
+  # PRIVATE_KEY: a wallet with test GEN. It becomes the factory's owner.
+  NETWORK=testnetClarke GENLAYER_RPC=https://rpc.clarke.genlayer.com PRIVATE_KEY=0x... npm run deploy
+  ```
+
+- **A model provider key** (`LLM_API_KEY`), for example from OpenRouter, for drafting definitions and finding sources.
+
+Make up long random values for `API_TOKEN` and `WALLET_MASTER_SECRET` (`openssl rand -hex 32`). Then:
 
 ```bash
 pnpm install
