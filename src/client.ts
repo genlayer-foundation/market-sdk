@@ -137,16 +137,19 @@ export async function patient<T>(fn: () => Promise<T>, { tries = 6, pauseMs = 30
 
 /**
  * `ok` is null until the validators decided. A lost vote is a failure, also once it is final. A timeout is not decided
- * yet: other validators may still take the transaction and settle the market with it, minutes later.
+ * yet: other validators may still take the transaction and settle the market with it, minutes later. If none did by the
+ * time it is final, it ended without a vote: a failure.
  */
 export function readTransaction(t: any): { status: string; final: boolean; ok: boolean | null } {
   const status = String(t?.statusName ?? (transactionsStatusNumberToName as any)[String(t?.status)] ?? t?.status);
   const final = status === "FINALIZED";
   const passed = ["ACCEPTED", "READY_TO_FINALIZE", "FINALIZED"].includes(status);
   if (!passed) return { status, final, ok: ["UNDETERMINED", "CANCELED"].includes(status) ? false : null };
-  const lost = ["MAJORITY_DISAGREE", "MAJORITY_TIMEOUT", "DETERMINISTIC_VIOLATION", "NO_MAJORITY"].includes(t?.resultName);
+  const result = t?.resultName ?? t?.result_name; // Studio uses the second name
+  const lost = ["MAJORITY_DISAGREE", "MAJORITY_TIMEOUT", "TIMEOUT", "DETERMINISTIC_VIOLATION", "NO_MAJORITY"].includes(result);
   const failed = ["FINISHED_WITH_ERROR", "TIMEOUT", "NONDET_DISAGREE", "DETERMINISTIC_VIOLATION"].includes(t?.txExecutionResultName);
-  return { status, final, ok: !lost && !failed };
+  const noVote = result === "IDLE" || t?.txExecutionResultName === "NOT_VOTED";
+  return { status, final, ok: !lost && !failed && !(final && noVote) };
 }
 
 /**

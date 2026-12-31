@@ -169,7 +169,8 @@ const { outcome, final } = await client.get(market!.address);
 - **Settle only when `final` is `true`.** `resolved` comes first, one to two minutes after you resolve. Until
   it is final, about 30 minutes later on Testnet Clarke, an appeal can change it.
 - **A timeout is not a failure yet.** `GET /v1/transactions/:hash` then says `ok: null`, and the transaction can still
-  settle the market minutes later. Look at the market, not only at the transaction.
+  settle the market minutes later. Look at the market, not only at the transaction. If it becomes final without a vote,
+  it says `ok: false`: resolve again.
 - **One word in a long document is easy to miss.** Validators read with an AI model. On a 26-page transcript, most of them
   once missed the only place where the speaker said the word, and the market settled wrong. Do not put money on "will X say
   this word" markets yet.

@@ -11,6 +11,7 @@ import {
   clientFromEnv, readCall, RegistryCache, retryPlan, score, sendOnce, waitAfter, SourceFinder, toCreateParams, UserWallets, type FoundSource, type Market, type MarketDefinition, type Question, type Try, patient, safeMessage,
 } from "../src/index.ts";
 import { mapsSourceFailureToOutcome } from "../src/lint/text.ts";
+import { loadCatalog, snapshotCatalog } from "../src/definition.ts";
 
 const SECRET = "11".repeat(32);
 const now = new Date("2026-12-22T00:00:00Z");
@@ -199,6 +200,11 @@ test("transaction: a lost vote is a failure, also once final; a timeout is not d
   for (const statusName of ["LEADER_TIMEOUT", "VALIDATORS_TIMEOUT"]) assert.equal(ok({ statusName }), null);
   assert.equal(ok({ statusName: "FINALIZED", resultName: "MAJORITY_DISAGREE", txExecutionResultName: "FINISHED_WITH_RETURN" }), false);
   assert.deepEqual(readTransaction({ statusName: "FINALIZED", resultName: "MAJORITY_AGREE" }), { status: "FINALIZED", final: true, ok: true });
+  // Seen on Clarke: a leader timed out, no other validator took it, and it became final without a vote.
+  assert.equal(ok({ statusName: "FINALIZED", resultName: "IDLE", txExecutionResultName: "NOT_VOTED" }), false);
+  // Seen on Studio: the leader answered, the validators timed out, the market stayed open.
+  assert.equal(ok({ statusName: "FINALIZED", result_name: "TIMEOUT", txExecutionResultName: "FINISHED_WITH_RETURN" }), false);
+  assert.equal(ok({ statusName: "FINALIZED", result_name: "MAJORITY_AGREE", txExecutionResultName: "FINISHED_WITH_RETURN" }), true);
 });
 
 test("final: only once everything that took effect in the deciding second is final", () => {
@@ -209,6 +215,22 @@ test("final: only once everything that took effect in the deciding second is fin
   assert.equal(decidedIsFinal([tx(true, false)]), false, "a failed transaction decides nothing");
   assert.equal(decidedIsFinal([tx(true, true), tx(false, true)]), false, "either one may have decided it");
   assert.equal(decidedIsFinal([tx(true, true), tx(true, false)]), true);
+});
+
+test("catalogue: sites that refuse validators are blocked, in the bundled and the live list", async () => {
+  const live = { generatedAt: "x", sources: [
+    { source: "en.wikipedia.org", status: "direct" }, { source: "site.api.espn.com", status: "direct" },
+    { source: "www.espncricinfo.com", status: "alt", alternative: "www.espn.com" }, { source: "www.bbc.com", status: "direct" },
+  ] };
+  const loaded = await loadCatalog((async () => Response.json(live)) as typeof fetch);
+  assert.deepEqual(loaded.sources.map((s) => s.status), ["blocked", "blocked", "blocked", "direct"]);
+  assert.ok(!JSON.stringify(loaded).includes("www.espn.com"), "a refused site is nobody's alternative");
+  for (const s of snapshotCatalog.sources) {
+    if (/(^|\.)(wikipedia\.org|espn\.com)$/.test(s.source)) assert.equal(s.status, "blocked", s.source);
+    assert.doesNotMatch(s.alternative ?? "", /wikipedia\.org|espn\.com/);
+  }
+  const wiki = { ...good, dataSourceDomains: undefined, resolutionURLs: ["https://en.wikipedia.org/wiki/Recession"] };
+  assert.ok(checkDefinition(wiki, { now }).warnings.some((w) => w.code === "sources.catalog_blocked"));
 });
 
 // ---- dataset ----

@@ -9,7 +9,7 @@
 | Intelligent Oracle v2 factory | on-chain | user wallet | `MARKET_FACTORY`, required by the API | per create and registry read | error | `src/client.ts` (`#create`, `#entries`) |
 | LLM provider | HTTPS, OpenAI-compatible | `LLM_API_KEY` | `LLM_BASE_URL`, `LLM_MODEL` | up to 3 calls per draft | unset key: `/v1/definitions` answers `no_agent` | `src/agent.ts` (`#complete`) |
 | LLM provider with web search | HTTPS; OpenRouter `openrouter:web_search` tool by default | `LLM_API_KEY` | `LLM_BASE_URL`, `FINDER_MODEL` | up to 2 calls per search | unset key: the caller must send `sourceUrl`; the keeper reports `needs_source` | `src/finder.ts` (`#complete`) |
-| Gym source catalogue | HTTPS GET | none | `https://gym.genlayer.foundation/api/benchmarks/sources-bench/sources` | per draft and check | bundled snapshot | `src/definition.ts` (`loadCatalog`) |
+| Gym source catalogue | HTTPS GET | none | `https://gym.genlayer.foundation/api/benchmarks/sources-bench/sources` | per draft and check; Wikipedia and ESPN are then marked blocked, whatever it says | bundled snapshot, corrected the same way | `src/definition.ts` (`loadCatalog`, `correctCatalog`) |
 
 ## Inbound
 

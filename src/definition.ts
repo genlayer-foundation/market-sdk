@@ -48,7 +48,24 @@ export interface Catalog {
   sources: { source: string; status: string; alternative?: string }[];
 }
 
-export const snapshotCatalog = snapshot as Catalog;
+/**
+ * Sites the catalogue lists as readable, but that refused many validators on Testnet Clarke in December 2026
+ * (HTTP 429 or 403). Remove one here once the catalogue is measured again.
+ */
+const REFUSES_VALIDATORS = ["wikipedia.org", "espn.com"];
+const refuses = (source = "") => {
+  const host = source.split("/")[0]!.toLowerCase();
+  return REFUSES_VALIDATORS.some((h) => host === h || host.endsWith(`.${h}`));
+};
+
+/** Marks those sites as blocked, and no longer offers them as another site's alternative. */
+export function correctCatalog(catalog: Catalog): Catalog {
+  const sources = catalog.sources.map((s) =>
+    refuses(s.source) || (s.status === "alt" && refuses(s.alternative)) ? { source: s.source, status: "blocked" } : s);
+  return { ...catalog, sources };
+}
+
+export const snapshotCatalog = correctCatalog(snapshot as Catalog);
 /** GenVM gives a market about 4 KB for all its text, so nothing longer can be created. */
 export const MAX_DEFINITION_CHARS = 10_000;
 const CATALOG_URL = "https://gym.genlayer.foundation/api/benchmarks/sources-bench/sources";
@@ -62,7 +79,7 @@ export async function loadCatalog(fetchFn: typeof fetch = fetch): Promise<Catalo
     if (!r.ok || !Array.isArray(data?.sources)) return snapshotCatalog;
     // The list goes into a prompt: drop anything that is not a plain host.
     const sources = data.sources.filter((s) => HOST.test(s?.source ?? "") && (!s.alternative || HOST.test(s.alternative)));
-    return { generatedAt: String(data.generatedAt), sources };
+    return correctCatalog({ generatedAt: String(data.generatedAt), sources });
   } catch {
     return snapshotCatalog;
   }
